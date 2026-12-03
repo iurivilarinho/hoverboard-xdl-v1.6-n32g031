@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ligação das placas XDL-V1.6</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>body{margin:0}img{max-width:100%}</style>
+<style>
+/* Layout: coluna única de bancada, passos numerados na ordem em que se faz; diagramas largos, texto estreito. */
+:root{
+  --bg:#f3f5f2; --panel:#ffffff; --fg:#17201b; --muted:#56635b; --line:#d3dad4;
+  --accent:#1f7a4d; --accent-soft:#e1efe6;
+  --warn:#9a5a00; --warn-soft:#fbefd6; --danger:#b3261e; --danger-soft:#fbe4e1;
+  --w-dio:#1f6fd1; --w-clk:#c98a00; --w-gnd:#39423d; --w-3v3:#c9302c;
+  --display:"Space Grotesk","Segoe UI",system-ui,sans-serif;
+  --body:"Inter","Segoe UI",system-ui,sans-serif;
+  --mono:"JetBrains Mono",Consolas,"Courier New",monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111613; --panel:#1a211d; --fg:#e7ede9; --muted:#a0ada5; --line:#2f3a34;
+    --accent:#5fcf95; --accent-soft:#1c3327;
+    --warn:#f0b955; --warn-soft:#3a2c10; --danger:#ff8a80; --danger-soft:#3d1b18;
+    --w-dio:#6aa9ff; --w-clk:#f2c14e; --w-gnd:#c3ccc6; --w-3v3:#ff7b72;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111613; --panel:#1a211d; --fg:#e7ede9; --muted:#a0ada5; --line:#2f3a34;
+  --accent:#5fcf95; --accent-soft:#1c3327;
+  --warn:#f0b955; --warn-soft:#3a2c10; --danger:#ff8a80; --danger-soft:#3d1b18;
+  --w-dio:#6aa9ff; --w-clk:#f2c14e; --w-gnd:#c3ccc6; --w-3v3:#ff7b72;
+  color-scheme:dark;
+}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.6}
+/*w*/.wrap{max-width:880px;margin:0 auto;padding-block:40px 64px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:40px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.2;margin:0}
+h1{font-size:2rem;font-weight:600}
+h2{font-size:1.35rem;font-weight:600}
+h3{font-size:1rem;font-weight:600}
+p{margin:0;max-width:68ch}
+a{color:var(--accent)}
+code,.mono{font-family:var(--mono);font-size:.9em}
+.lede{color:var(--muted);margin-top:10px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:18px;padding:0;list-style:none}
+.facts li{font-size:.9rem}
+.facts span{display:block;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+section{display:flex;flex-direction:column;gap:16px}
+.step{display:flex;gap:12px;align-items:baseline}
+.num{font-family:var(--mono);font-weight:600;color:var(--accent);flex:none}
+ol,ul{margin:0;padding-left:1.2em;max-width:68ch;display:flex;flex-direction:column;gap:6px}
+.note{padding:12px 16px;border-radius:6px;max-width:68ch}
+.note.warn{background:var(--warn-soft);color:var(--fg);border:1px solid var(--warn)}
+.note.danger{background:var(--danger-soft);color:var(--fg);border:1px solid var(--danger)}
+.note strong{color:var(--danger)}
+.note.warn strong{color:var(--warn)}
+figure{margin:0;display:flex;flex-direction:column;gap:8px}
+figure img,figure svg{display:block;width:100%;height:auto;border-radius:6px}
+figcaption{font-size:.85rem;color:var(--muted);max-width:68ch}
+.diagram{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto}
+.diagram svg{min-width:520px}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.pair>*{min-width:0}
+.tablebox{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:460px;font-size:.93rem}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+/* SVG */
+svg text{font-family:var(--mono);font-size:13px;fill:var(--fg)}
+svg .cap{font-family:var(--body);font-size:12px;fill:var(--muted)}
+svg .ttl{font-family:var(--display);font-size:14px;font-weight:600;fill:var(--fg)}
+svg .pin{fill:var(--bg);stroke:var(--line);stroke-width:1.5}
+svg .body{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+svg .wire{fill:none;stroke-width:3.5;stroke-linecap:round}
+.dio{stroke:var(--w-dio)} .clk{stroke:var(--w-clk)} .gnd{stroke:var(--w-gnd)} .v33{stroke:var(--w-3v3)}
+svg .mark{fill:none;stroke:var(--w-3v3);stroke-width:5}
+svg .tag{fill:var(--panel);stroke:var(--w-3v3);stroke-width:1.5}
+footer{font-size:.85rem;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
+footer ul{gap:2px}
+svg .pcb{fill:#1f6b3f;stroke:#124026;stroke-width:2}
+svg .conn{fill:#f1f1ec;stroke:#8a8a84;stroke-width:1.5}
+svg .conn.off{fill:#9aa39c;stroke:#6f7771}
+svg .chip{fill:#1b1b1b;stroke:#000}
+svg .post{fill:#c9cfd2;stroke:#5c6468;stroke-width:2}
+svg .pinhole{fill:#2a2a2a;stroke:#c9cfd2;stroke-width:1.5}
+svg .motor{fill:var(--panel);stroke:var(--muted);stroke-width:3}
+svg .in{font-family:var(--body);font-size:13px;fill:#eaf5ee}
+svg .in.b{font-weight:600}
+svg .in.off{fill:#b9c6bd}
+svg .lab{font-family:var(--mono);font-size:12px;fill:var(--fg);paint-order:stroke;stroke:var(--panel);stroke-width:5px}
+svg .thick{fill:none;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+svg .wire{stroke-linejoin:round}
+.wr{stroke:#d5352f} .wk{stroke:#7c8781} .wy{stroke:#e0aa00} .wb{stroke:#2f7fe0}
+.my{stroke:#e0aa00} .mb{stroke:#2f7fe0} .mg{stroke:#2e9b57}
+svg .myf{fill:#e0aa00} svg .mbf{fill:#2f7fe0} svg .mgf{fill:#2e9b57}
+svg .hall{fill:none;stroke:var(--muted);stroke-width:3;stroke-dasharray:7 6;stroke-linejoin:round}
+svg .dy{fill:#e0aa00} svg .dk{fill:#7c8781}
+svg .box2{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
+svg .wheel{fill:var(--bg);stroke:var(--muted);stroke-width:1.5}
+svg .lead{stroke:var(--w-3v3);stroke-width:2;fill:none}
+svg .dot{fill:var(--w-3v3)}
+svg .lbl{font-family:var(--body);font-size:26px;font-weight:600;fill:var(--fg)}
+svg .sub{font-family:var(--body);font-size:21px;fill:var(--muted)}
+.todo{color:var(--warn);font-weight:600}
+.ok{color:var(--accent);font-weight:600}
+.wide{width:min(1280px,96vw);margin-left:50%;transform:translateX(-50%)}
+.wide svg{min-width:900px}
+.xwide{width:min(1760px,97vw);margin-left:50%;transform:translateX(-50%)}
+.xwide svg{width:100%;height:auto;display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Ligação das placas XDL-V1.6 no cortador</h1>
+  <p class="lede">Onde vai cada fio das duas placas da frente: bateria, motor, sensores, o cabo que liga uma placa na outra e os dois fios que vêm do Arduino.</p>
+  <ul class="facts">
+    <li><span>Placa</span>XDL-V1.6 · B-Ti-003</li>
+    <li><span>Chip</span>Nations N32G031</li>
+    <li><span>Fios novos</span>2 (comando e GND do Arduino)</li>
+    <li><span>Atualizado</span>02/12/2026</li>
+  </ul>
+</header>
+
+<section>
+  <div class="step"><span class="num">1</span><h2>Onde soldar os fios do Arduino</h2></div>
+  <p>São só <strong>dois fios</strong>, soldados no <strong>verso da placa mestre</strong>, nas ilhas do conector 通信. Não precisa emendar nem cortar o cabo entre as placas: ele continua encaixado pela frente, no mesmo conector.</p>
+  <!--esquema--><figure class="xwide"><svg viewBox="0 0 2900 2290" role="img" aria-label="Esquema completo: Arduino Mega com todos os pinos, foto real do verso da placa XDL mestre, conector da placa de trás e receptor, com cada fio desenhado">
+<style>
+.k-pcb{fill:#0d7f8c;stroke:#075a64;stroke-width:3}
+.k-hdr{fill:#17191b;stroke:#000;stroke-width:1}
+.k-hole{fill:#050505;stroke:#6d7377;stroke-width:2}
+.k-silk{font-family:var(--mono);font-size:19px;fill:#eafcff}
+.k-silkb{font-family:var(--body);font-size:44px;font-weight:700;fill:#eafcff;letter-spacing:2px}
+.k-metal{fill:#c5cbce;stroke:#7d8589;stroke-width:2}
+.k-chip{fill:#1a1c1e;stroke:#000;stroke-width:2}
+.k-dark{fill:#22262a;stroke:#000;stroke-width:2}
+.k-w{fill:none;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
+.k-tag{fill:#ffffff;stroke:#1c2420;stroke-width:2}
+.k-tagt{font-family:var(--body);font-size:25px;font-weight:600;fill:#14201a}
+.k-h{font-family:var(--body);font-size:34px;font-weight:700;fill:var(--fg)}
+.k-s{font-family:var(--body);font-size:25px;fill:var(--muted)}
+.k-in{font-family:var(--body);font-size:25px;font-weight:600;fill:#f3fff7}
+.k-rear{fill:#1d4f91;stroke:#11305a;stroke-width:3}
+.k-rx{fill:#2b2f33;stroke:#000;stroke-width:3}
+</style>
+<text class="k-h" x="130" y="44">Placa XDL mestre, verso (foto real)</text>
+<image href="img/placa-verso-topo.jpg" x="130" y="70" width="1083.0" height="855.0"/>
+<polygon class="k-pcb" points="350.0,2042.4 1964.4,2042.4 2007.3,1999.9 2007.3,1808.2 2049.8,1766.3 2049.8,1222.6 2007.3,1180.8 2007.3,1150.0 350.0,1150.0"/>
+<circle cx="584.2" cy="2000.6" r="26" fill="#eef3f1" stroke="#c9a64a" stroke-width="7"/>
+<circle cx="606.0" cy="1194.2" r="26" fill="#eef3f1" stroke="#c9a64a" stroke-width="7"/>
+<circle cx="1964.4" cy="2000.6" r="26" fill="#eef3f1" stroke="#c9a64a" stroke-width="7"/>
+<circle cx="1454.2" cy="1915.2" r="26" fill="#eef3f1" stroke="#c9a64a" stroke-width="7"/>
+<circle cx="1454.2" cy="1448.5" r="26" fill="#eef3f1" stroke="#c9a64a" stroke-width="7"/>
+<rect class="k-metal" x="241.3" y="1306.3" width="267.7" height="200.8" rx="6"/>
+<text class="k-s" x="375.1" y="1414.6" text-anchor="middle" style="fill:#3a4246;font-weight:600">USB</text>
+<rect class="k-dark" x="316.5" y="1833.3" width="225.9" height="150.6" rx="6"/>
+<text class="k-silk" x="428.6" y="1914.5" text-anchor="middle">7-12 V</text>
+<circle class="k-metal" cx="601.0" cy="1724.5" r="50"/><path d="M551.0 1724.5 A50 50 0 0 1 651.0 1724.5 Z" fill="#30363a"/>
+<circle class="k-metal" cx="601.0" cy="1590.7" r="50"/><path d="M551.0 1590.7 A50 50 0 0 1 651.0 1590.7 Z" fill="#30363a"/>
+<rect class="k-chip" x="734.8" y="1707.8" width="100.4" height="117.1" rx="4"/>
+<rect class="k-chip" x="761.7" y="1358.3" width="80" height="80" transform="rotate(45 801.7 1398.3)"/>
+<rect class="k-metal" x="902.1" y="1356.4" width="150.6" height="66.9" rx="30"/>
+<rect class="k-metal" x="425.3" y="1172.4" width="100.4" height="100.4" rx="5"/>
+<circle cx="475.5" cy="1222.6" r="28" fill="#b3261e" stroke="#5c0f0b" stroke-width="2"/>
+<text class="k-silk" x="425.3" y="1302.9" style="font-size:16px">RESET</text>
+<rect class="" x="1102.8" y="1396.6" width="40.2" height="23.4" rx="2" fill="#ffb000" stroke="#333"/>
+<text class="k-silk" x="1122.9" y="1463.5" text-anchor="middle" style="font-size:16px">L</text>
+<rect class="" x="1173.1" y="1396.6" width="40.2" height="23.4" rx="2" fill="#ffb000" stroke="#333"/>
+<text class="k-silk" x="1193.2" y="1463.5" text-anchor="middle" style="font-size:16px">TX</text>
+<rect class="" x="1243.4" y="1396.6" width="40.2" height="23.4" rx="2" fill="#ffb000" stroke="#333"/>
+<text class="k-silk" x="1263.5" y="1463.5" text-anchor="middle" style="font-size:16px">RX</text>
+<rect class="" x="1313.6" y="1396.6" width="40.2" height="23.4" rx="2" fill="#35d07f" stroke="#333"/>
+<text class="k-silk" x="1333.7" y="1463.5" text-anchor="middle" style="font-size:16px">ON</text>
+<rect class="k-chip" x="1270.2" y="1523.7" width="267.7" height="267.7" rx="3"/>
+<rect class="" x="1290.2" y="1503.7" width="10.0" height="20.1" rx="0" fill="#c5cbce"/>
+<rect class="" x="1290.2" y="1791.4" width="10.0" height="20.1" rx="0" fill="#c5cbce"/>
+<rect class="" x="1537.8" y="1764.7" width="20.1" height="10.0" rx="0" fill="#c5cbce"/>
+<rect class="" x="1250.1" y="1764.7" width="20.1" height="10.0" rx="0" fill="#c5cbce"/>
+<rect class="" x="1311.1" y="1503.7" width="10.0" height="20.1" rx="0" fill="#c5cbce"/>
+<rect class="" x="1311.1" y="1791.4" width="10.0" height="20.1" rx="0" fill="#c5cbce"/>
+<rect class="" x="1537.8" y="1743.7" width="20.1" height="10.0" rx="0" fill="#c5cbce"/>
+<rect class="" x="1250.1" y="1743.7" width="20.1" height="10.0" rx="0" fill="#c5cbce"/>
+<rect class="" x="1332.1" y="1503.7" width="10.0" height="20.1" rx="0" fill="#c5cbce"/>
+<rect class="" x="1332.1" y="1791.4" width="10.0" height="20.1" rx="0" fill="#c5cbce"/>
+<rect class="" x="1537.8" y="1722.8" width="20.1" height="10.0" rx="0" fill="#c5cbce"/>
+<rect class="" x="1250.1" y="1722.8" width="20.1" height="10.0" rx="0" fill="#c5cbce"/>
+<rect class="" x="1353.0" y="1503.7" width="10.0" height="20.1" rx="0" fill="#c5cbce"/>
+<rect class="" x="1353.0" y="1791.4" width="10.0" height="20.1" rx="0" fill="#c5cbce"/>
+<rect class="" x="1537.8" y="1701.9" width="20.1" height="10.0" rx="0" fill="#c5cbce"/>
+<rect class="" x="1250.1" y="1701.9" width="20.1" height="10.0" rx="0" fill="#c5cbce"/>
+<rect class="" x="1373.9" y="1503.7" width="10.0" height="20.1" rx="0" fill="#c5cbce"/>
+<rect class="" x="1373.9" y="1791.4" width="10.0" height="20.1" rx="0" fill="#c5cbce"/>
+<rect class="" x="1537.8" y="1681.0" width="20.1" height="10.0" rx="0" fill="#c5cbce"/>
+<rect class="" x="1250.1" y="1681.0" width="20.1" height="10.0" rx="0" fill="#c5cbce"/>
+<rect class="" x="1394.8" y="1503.7" width="10.0" height="20.1" rx="0" fill="#c5cbce"/>
+<rect class="" x="1394.8" y="1791.4" width="10.0" height="20.1" rx="0" fill="#c5cbce"/>
+<rect class="" x="1537.8" y="1660.1" width="20.1" height="10.0" rx="0" fill="#c5cbce"/>
+<rect class="" x="1250.1" y="1660.1" width="20.1" height="10.0" rx="0" fill="#c5cbce"/>
+<rect class="" x="1415.7" y="1503.7" width="10.0" height="20.1" rx="0" fill="#c5cbce"/>
+<rect class="" x="1415.7" y="1791.4" width="10.0" height="20.1" rx="0" fill="#c5cbce"/>
+<rect class="" x="1537.8" y="1639.2" width="20.1" height="10.0" rx="0" fill="#c5cbce"/>
+<rect class="" x="1250.1" y="1639.2" width="20.1" height="10.0" rx="0" fill="#c5cbce"/>
+<rect class="" x="1436.6" y="1503.7" width="10.0" height="20.1" rx="0" fill="#c5cbce"/>
+<rect class="" x="1436.6" y="1791.4" width="10.0" height="20.1" rx="0" fill="#c5cbce"/>
+<rect class="" x="1537.8" y="1618.3" width="20.1" height="10.0" rx="0" fill="#c5cbce"/>
+<rect class="" x="1250.1" y="1618.3" width="20.1" height="10.0" rx="0" fill="#c5cbce"/>
+<rect class="" x="1457.5" y="1503.7" width="10.0" height="20.1" rx="0" fill="#c5cbce"/>
+<rect class="" x="1457.5" y="1791.4" width="10.0" height="20.1" rx="0" fill="#c5cbce"/>
+<rect class="" x="1537.8" y="1597.4" width="20.1" height="10.0" rx="0" fill="#c5cbce"/>
+<rect class="" x="1250.1" y="1597.4" width="20.1" height="10.0" rx="0" fill="#c5cbce"/>
+<rect class="" x="1478.4" y="1503.7" width="10.0" height="20.1" rx="0" fill="#c5cbce"/>
+<rect class="" x="1478.4" y="1791.4" width="10.0" height="20.1" rx="0" fill="#c5cbce"/>
+<rect class="" x="1537.8" y="1576.4" width="20.1" height="10.0" rx="0" fill="#c5cbce"/>
+<rect class="" x="1250.1" y="1576.4" width="20.1" height="10.0" rx="0" fill="#c5cbce"/>
+<rect class="" x="1499.4" y="1503.7" width="10.0" height="20.1" rx="0" fill="#c5cbce"/>
+<rect class="" x="1499.4" y="1791.4" width="10.0" height="20.1" rx="0" fill="#c5cbce"/>
+<rect class="" x="1537.8" y="1555.5" width="20.1" height="10.0" rx="0" fill="#c5cbce"/>
+<rect class="" x="1250.1" y="1555.5" width="20.1" height="10.0" rx="0" fill="#c5cbce"/>
+<rect class="" x="1520.3" y="1503.7" width="10.0" height="20.1" rx="0" fill="#c5cbce"/>
+<rect class="" x="1520.3" y="1791.4" width="10.0" height="20.1" rx="0" fill="#c5cbce"/>
+<rect class="" x="1537.8" y="1534.6" width="20.1" height="10.0" rx="0" fill="#c5cbce"/>
+<rect class="" x="1250.1" y="1534.6" width="20.1" height="10.0" rx="0" fill="#c5cbce"/>
+<text class="k-silk" x="1404.0" y="1640.9" text-anchor="middle" style="fill:#aeb6ba">ATmega</text>
+<text class="k-silk" x="1404.0" y="1691.0" text-anchor="middle" style="fill:#aeb6ba">2560</text>
+<circle cx="1514.4" cy="1547.2" r="7" fill="#555"/>
+<rect class="k-metal" x="1604.8" y="1573.9" width="66.9" height="167.3" rx="30"/>
+<rect class="k-hdr" x="1713.5" y="1570.6" width="85.3" height="128.8" rx="3"/>
+<circle class="k-hole" cx="1735.2" cy="1677.7" r="9"/>
+<circle class="k-hole" cx="1735.2" cy="1635.0" r="9"/>
+<circle class="k-hole" cx="1735.2" cy="1592.3" r="9"/>
+<circle class="k-hole" cx="1777.1" cy="1677.7" r="9"/>
+<circle class="k-hole" cx="1777.1" cy="1635.0" r="9"/>
+<circle class="k-hole" cx="1777.1" cy="1592.3" r="9"/>
+<text class="k-silk" x="1755.3" y="1540.5" text-anchor="middle" style="font-size:16px">ICSP</text>
+<text class="k-silkb" x="918.8" y="1582.3">ARDUINO</text>
+<text class="k-silkb" x="918.8" y="1657.6" style="font-size:36px;font-weight:500">MEGA 2560</text>
+<rect class="k-hdr" x="643.2" y="1171.2" width="424.9" height="42.5" rx="3"/>
+<circle class="k-hole" cx="664.5" cy="1192.5" r="10"/>
+<text class="k-silk" transform="translate(671.5 1220.5) rotate(90)">SCL</text>
+<circle class="k-hole" cx="707.0" cy="1192.5" r="10"/>
+<text class="k-silk" transform="translate(714.0 1220.5) rotate(90)">SDA</text>
+<circle class="k-hole" cx="749.4" cy="1192.5" r="10"/>
+<text class="k-silk" transform="translate(756.4 1220.5) rotate(90)">AREF</text>
+<circle class="k-hole" cx="791.9" cy="1192.5" r="10"/>
+<circle cx="791.9" cy="1192.5" r="17" fill="none" stroke="#8a948e" stroke-width="6"/>
+<text class="k-silk" style="font-weight:700;font-size:21px" transform="translate(798.9 1220.5) rotate(90)">GND</text>
+<circle class="k-hole" cx="834.4" cy="1192.5" r="10"/>
+<text class="k-silk" transform="translate(841.4 1220.5) rotate(90)">13</text>
+<circle class="k-hole" cx="876.9" cy="1192.5" r="10"/>
+<text class="k-silk" transform="translate(883.9 1220.5) rotate(90)">12</text>
+<circle class="k-hole" cx="919.4" cy="1192.5" r="10"/>
+<text class="k-silk" transform="translate(926.4 1220.5) rotate(90)">11</text>
+<circle class="k-hole" cx="961.9" cy="1192.5" r="10"/>
+<text class="k-silk" transform="translate(968.9 1220.5) rotate(90)">10</text>
+<circle class="k-hole" cx="1004.4" cy="1192.5" r="10"/>
+<text class="k-silk" transform="translate(1011.4 1220.5) rotate(90)">9</text>
+<circle class="k-hole" cx="1046.9" cy="1192.5" r="10"/>
+<text class="k-silk" transform="translate(1053.9 1220.5) rotate(90)">8</text>
+<rect class="k-hdr" x="1093.6" y="1171.2" width="340.0" height="42.5" rx="3"/>
+<circle class="k-hole" cx="1114.9" cy="1192.5" r="10"/>
+<text class="k-silk" transform="translate(1121.9 1220.5) rotate(90)">7</text>
+<circle class="k-hole" cx="1157.4" cy="1192.5" r="10"/>
+<text class="k-silk" transform="translate(1164.4 1220.5) rotate(90)">6</text>
+<circle class="k-hole" cx="1199.9" cy="1192.5" r="10"/>
+<text class="k-silk" transform="translate(1206.9 1220.5) rotate(90)">5</text>
+<circle class="k-hole" cx="1242.4" cy="1192.5" r="10"/>
+<text class="k-silk" transform="translate(1249.4 1220.5) rotate(90)">4</text>
+<circle class="k-hole" cx="1284.9" cy="1192.5" r="10"/>
+<text class="k-silk" transform="translate(1291.9 1220.5) rotate(90)">3</text>
+<circle class="k-hole" cx="1327.4" cy="1192.5" r="10"/>
+<text class="k-silk" transform="translate(1334.4 1220.5) rotate(90)">2</text>
+<circle class="k-hole" cx="1369.9" cy="1192.5" r="10"/>
+<text class="k-silk" transform="translate(1376.9 1220.5) rotate(90)">1</text>
+<circle class="k-hole" cx="1412.4" cy="1192.5" r="10"/>
+<text class="k-silk" transform="translate(1419.4 1220.5) rotate(90)">0</text>
+<rect class="k-hdr" x="1476.1" y="1171.2" width="340.0" height="42.5" rx="3"/>
+<circle class="k-hole" cx="1497.3" cy="1192.5" r="10"/>
+<circle cx="1497.3" cy="1192.5" r="17" fill="none" stroke="#e0aa00" stroke-width="6"/>
+<text class="k-silk" style="font-weight:700;font-size:21px" transform="translate(1504.3 1220.5) rotate(90)">14 TX3</text>
+<circle class="k-hole" cx="1539.8" cy="1192.5" r="10"/>
+<text class="k-silk" transform="translate(1546.8 1220.5) rotate(90)">15 RX3</text>
+<circle class="k-hole" cx="1582.3" cy="1192.5" r="10"/>
+<circle cx="1582.3" cy="1192.5" r="17" fill="none" stroke="#2f7fe0" stroke-width="6"/>
+<text class="k-silk" style="font-weight:700;font-size:21px" transform="translate(1589.3 1220.5) rotate(90)">16 TX2</text>
+<circle class="k-hole" cx="1624.8" cy="1192.5" r="10"/>
+<circle cx="1624.8" cy="1192.5" r="17" fill="none" stroke="#9b5de5" stroke-width="6"/>
+<text class="k-silk" style="font-weight:700;font-size:21px" transform="translate(1631.8 1220.5) rotate(90)">17 RX2</text>
+<circle class="k-hole" cx="1667.3" cy="1192.5" r="10"/>
+<text class="k-silk" transform="translate(1674.3 1220.5) rotate(90)">18 TX1</text>
+<circle class="k-hole" cx="1709.8" cy="1192.5" r="10"/>
+<circle cx="1709.8" cy="1192.5" r="17" fill="none" stroke="#2e9b57" stroke-width="6"/>
+<text class="k-silk" style="font-weight:700;font-size:21px" transform="translate(1716.8 1220.5) rotate(90)">19 RX1</text>
+<circle class="k-hole" cx="1752.3" cy="1192.5" r="10"/>
+<text class="k-silk" transform="translate(1759.3 1220.5) rotate(90)">20 SDA</text>
+<circle class="k-hole" cx="1794.8" cy="1192.5" r="10"/>
+<text class="k-silk" transform="translate(1801.8 1220.5) rotate(90)">21 SCL</text>
+<rect class="k-hdr" x="796.2" y="1978.6" width="340.0" height="42.5" rx="3"/>
+<circle class="k-hole" cx="817.4" cy="1999.9" r="10"/>
+<circle class="k-hole" cx="859.9" cy="1999.9" r="10"/>
+<text class="k-silk" transform="translate(866.9 1971.9) rotate(-90)">IOREF</text>
+<circle class="k-hole" cx="902.4" cy="1999.9" r="10"/>
+<text class="k-silk" transform="translate(909.4 1971.9) rotate(-90)">RESET</text>
+<circle class="k-hole" cx="944.9" cy="1999.9" r="10"/>
+<text class="k-silk" transform="translate(951.9 1971.9) rotate(-90)">3.3V</text>
+<circle class="k-hole" cx="987.4" cy="1999.9" r="10"/>
+<text class="k-silk" transform="translate(994.4 1971.9) rotate(-90)">5V</text>
+<circle class="k-hole" cx="1029.9" cy="1999.9" r="10"/>
+<text class="k-silk" transform="translate(1036.9 1971.9) rotate(-90)">GND</text>
+<circle class="k-hole" cx="1072.4" cy="1999.9" r="10"/>
+<circle cx="1072.4" cy="1999.9" r="17" fill="none" stroke="#8a948e" stroke-width="6"/>
+<text class="k-silk" style="font-weight:700;font-size:21px" transform="translate(1079.4 1971.9) rotate(-90)">GND </text>
+<circle class="k-hole" cx="1114.9" cy="1999.9" r="10"/>
+<text class="k-silk" transform="translate(1121.9 1971.9) rotate(-90)">VIN</text>
+<rect class="k-hdr" x="1178.6" y="1978.6" width="340.0" height="42.5" rx="3"/>
+<circle class="k-hole" cx="1199.9" cy="1999.9" r="10"/>
+<text class="k-silk" transform="translate(1206.9 1971.9) rotate(-90)">A0</text>
+<circle class="k-hole" cx="1242.4" cy="1999.9" r="10"/>
+<text class="k-silk" transform="translate(1249.4 1971.9) rotate(-90)">A1</text>
+<circle class="k-hole" cx="1284.9" cy="1999.9" r="10"/>
+<text class="k-silk" transform="translate(1291.9 1971.9) rotate(-90)">A2</text>
+<circle class="k-hole" cx="1327.4" cy="1999.9" r="10"/>
+<text class="k-silk" transform="translate(1334.4 1971.9) rotate(-90)">A3</text>
+<circle class="k-hole" cx="1369.9" cy="1999.9" r="10"/>
+<text class="k-silk" transform="translate(1376.9 1971.9) rotate(-90)">A4</text>
+<circle class="k-hole" cx="1412.4" cy="1999.9" r="10"/>
+<text class="k-silk" transform="translate(1419.4 1971.9) rotate(-90)">A5</text>
+<circle class="k-hole" cx="1454.8" cy="1999.9" r="10"/>
+<text class="k-silk" transform="translate(1461.8 1971.9) rotate(-90)">A6</text>
+<circle class="k-hole" cx="1497.3" cy="1999.9" r="10"/>
+<text class="k-silk" transform="translate(1504.3 1971.9) rotate(-90)">A7</text>
+<rect class="k-hdr" x="1561.1" y="1978.6" width="340.0" height="42.5" rx="3"/>
+<circle class="k-hole" cx="1582.3" cy="1999.9" r="10"/>
+<text class="k-silk" transform="translate(1589.3 1971.9) rotate(-90)">A8</text>
+<circle class="k-hole" cx="1624.8" cy="1999.9" r="10"/>
+<text class="k-silk" transform="translate(1631.8 1971.9) rotate(-90)">A9</text>
+<circle class="k-hole" cx="1667.3" cy="1999.9" r="10"/>
+<text class="k-silk" transform="translate(1674.3 1971.9) rotate(-90)">A10</text>
+<circle class="k-hole" cx="1709.8" cy="1999.9" r="10"/>
+<text class="k-silk" transform="translate(1716.8 1971.9) rotate(-90)">A11</text>
+<circle class="k-hole" cx="1752.3" cy="1999.9" r="10"/>
+<text class="k-silk" transform="translate(1759.3 1971.9) rotate(-90)">A12</text>
+<circle class="k-hole" cx="1794.8" cy="1999.9" r="10"/>
+<text class="k-silk" transform="translate(1801.8 1971.9) rotate(-90)">A13</text>
+<circle class="k-hole" cx="1837.3" cy="1999.9" r="10"/>
+<text class="k-silk" transform="translate(1844.3 1971.9) rotate(-90)">A14</text>
+<circle class="k-hole" cx="1879.8" cy="1999.9" r="10"/>
+<text class="k-silk" transform="translate(1886.8 1971.9) rotate(-90)">A15</text>
+<rect class="k-hdr" x="1901.0" y="1171.2" width="85.0" height="764.9" rx="3"/>
+<circle class="k-hole" cx="1922.3" cy="1192.5" r="10"/><circle class="k-hole" cx="1964.8" cy="1192.5" r="10"/>
+<text class="k-silk" style="font-weight:700;font-size:21px" x="1900.3" y="1198.5" text-anchor="end">5V</text>
+<circle class="k-hole" cx="1922.3" cy="1235.0" r="10"/><circle class="k-hole" cx="1964.8" cy="1235.0" r="10"/>
+<text class="k-silk" style="font-size:17px" x="1900.3" y="1241.0" text-anchor="end">22/23</text>
+<circle class="k-hole" cx="1922.3" cy="1277.5" r="10"/><circle class="k-hole" cx="1964.8" cy="1277.5" r="10"/>
+<text class="k-silk" style="font-size:17px" x="1900.3" y="1283.5" text-anchor="end">24/25</text>
+<circle class="k-hole" cx="1922.3" cy="1320.0" r="10"/><circle class="k-hole" cx="1964.8" cy="1320.0" r="10"/>
+<text class="k-silk" style="font-size:17px" x="1900.3" y="1326.0" text-anchor="end">26/27</text>
+<circle class="k-hole" cx="1922.3" cy="1362.5" r="10"/><circle class="k-hole" cx="1964.8" cy="1362.5" r="10"/>
+<text class="k-silk" style="font-size:17px" x="1900.3" y="1368.5" text-anchor="end">28/29</text>
+<circle class="k-hole" cx="1922.3" cy="1405.0" r="10"/><circle class="k-hole" cx="1964.8" cy="1405.0" r="10"/>
+<text class="k-silk" style="font-size:17px" x="1900.3" y="1411.0" text-anchor="end">30/31</text>
+<circle class="k-hole" cx="1922.3" cy="1447.5" r="10"/><circle class="k-hole" cx="1964.8" cy="1447.5" r="10"/>
+<text class="k-silk" style="font-size:17px" x="1900.3" y="1453.5" text-anchor="end">32/33</text>
+<circle class="k-hole" cx="1922.3" cy="1490.0" r="10"/><circle class="k-hole" cx="1964.8" cy="1490.0" r="10"/>
+<text class="k-silk" style="font-size:17px" x="1900.3" y="1496.0" text-anchor="end">34/35</text>
+<circle class="k-hole" cx="1922.3" cy="1532.4" r="10"/><circle class="k-hole" cx="1964.8" cy="1532.4" r="10"/>
+<text class="k-silk" style="font-size:17px" x="1900.3" y="1538.4" text-anchor="end">36/37</text>
+<circle class="k-hole" cx="1922.3" cy="1574.9" r="10"/><circle class="k-hole" cx="1964.8" cy="1574.9" r="10"/>
+<text class="k-silk" style="font-size:17px" x="1900.3" y="1580.9" text-anchor="end">38/39</text>
+<circle class="k-hole" cx="1922.3" cy="1617.4" r="10"/><circle class="k-hole" cx="1964.8" cy="1617.4" r="10"/>
+<text class="k-silk" style="font-size:17px" x="1900.3" y="1623.4" text-anchor="end">40/41</text>
+<circle class="k-hole" cx="1922.3" cy="1659.9" r="10"/><circle class="k-hole" cx="1964.8" cy="1659.9" r="10"/>
+<text class="k-silk" style="font-size:17px" x="1900.3" y="1665.9" text-anchor="end">42/43</text>
+<circle class="k-hole" cx="1922.3" cy="1702.4" r="10"/><circle class="k-hole" cx="1964.8" cy="1702.4" r="10"/>
+<text class="k-silk" style="font-size:17px" x="1900.3" y="1708.4" text-anchor="end">44/45</text>
+<circle class="k-hole" cx="1922.3" cy="1744.9" r="10"/><circle class="k-hole" cx="1964.8" cy="1744.9" r="10"/>
+<text class="k-silk" style="font-size:17px" x="1900.3" y="1750.9" text-anchor="end">46/47</text>
+<circle class="k-hole" cx="1922.3" cy="1787.4" r="10"/><circle class="k-hole" cx="1964.8" cy="1787.4" r="10"/>
+<text class="k-silk" style="font-size:17px" x="1900.3" y="1793.4" text-anchor="end">48/49</text>
+<circle class="k-hole" cx="1922.3" cy="1829.9" r="10"/><circle class="k-hole" cx="1964.8" cy="1829.9" r="10"/>
+<text class="k-silk" style="font-size:17px" x="1900.3" y="1835.9" text-anchor="end">50/51</text>
+<circle class="k-hole" cx="1922.3" cy="1872.4" r="10"/><circle class="k-hole" cx="1964.8" cy="1872.4" r="10"/>
+<text class="k-silk" style="font-size:17px" x="1900.3" y="1878.4" text-anchor="end">52/53</text>
+<circle class="k-hole" cx="1922.3" cy="1914.9" r="10"/><circle class="k-hole" cx="1964.8" cy="1914.9" r="10"/>
+<text class="k-silk" style="font-weight:700;font-size:21px" x="1900.3" y="1920.9" text-anchor="end">GND</text>
+<circle cx="1964.8" cy="1192.5" r="17" fill="none" stroke="#d5352f" stroke-width="6"/>
+<circle cx="1964.8" cy="1914.9" r="17" fill="none" stroke="#8a948e" stroke-width="6"/>
+<text class="k-h" x="1800" y="52">Placa de trás SXT_V33 (mestre)</text>
+<rect class="k-rear" x="1800" y="150" width="760" height="620" rx="12"/>
+<rect class="k-hdr" x="1814" y="190" width="56" height="540" rx="6"/>
+<text class="k-in" x="1900" y="196" style="fill:#cfe2ff;font-weight:500">conector preto de 6 furos (遥控)</text>
+<circle class="k-hole" cx="1842" cy="250" r="13"/>
+<circle cx="1842" cy="250" r="21" fill="none" stroke="#8a948e" stroke-width="6"/>
+<text class="k-in" x="1900" y="259">6º furo · GND · ← Mega GND</text>
+<circle class="k-hole" cx="1842" cy="336" r="13"/>
+<circle cx="1842" cy="336" r="21" fill="none" stroke="#2f7fe0" stroke-width="6"/>
+<text class="k-in" x="1900" y="345">5º furo · PB7 · ← Mega 16 (comando)</text>
+<circle class="k-hole" cx="1842" cy="422" r="13"/>
+<circle cx="1842" cy="422" r="21" fill="none" stroke="#9b5de5" stroke-width="6"/>
+<text class="k-in" x="1900" y="431">4º furo · PB6 · → Mega 17 (opcional)</text>
+<circle class="k-hole" cx="1842" cy="508" r="13"/>
+<text class="k-in" style="fill:#9db6d8;font-weight:500" x="1900" y="517">3º furo · PB5 · não ligar</text>
+<circle class="k-hole" cx="1842" cy="594" r="13"/>
+<text class="k-in" style="fill:#9db6d8;font-weight:500" x="1900" y="603">2º furo · PB4 · não ligar</text>
+<circle class="k-hole" cx="1842" cy="680" r="13"/>
+<text class="k-in" style="fill:#9db6d8;font-weight:500" x="1900" y="689">1º furo · 3V3 · não ligar</text>
+<text class="k-s" x="1900" y="746" style="fill:#cfe2ff">Já está ligada assim e funcionando.</text>
+<text class="k-h" x="2250" y="924">Receptor FlySky</text>
+<path d="M2770 980 C2850 890 2810 800 2880 720" fill="none" stroke="#555" stroke-width="7" stroke-linecap="round"/>
+<path d="M2720 980 C2750 870 2690 800 2730 700" fill="none" stroke="#555" stroke-width="7" stroke-linecap="round"/>
+<rect class="k-rx" x="2250" y="950" width="560" height="400" rx="16"/>
+<rect class="k-hdr" x="2260" y="970" width="56" height="240" rx="6"/>
+<text class="k-in" x="2340" y="1250" style="fill:#8fe0a8">porta i-BUS SERVO</text>
+<text class="k-s" x="2340" y="1286" style="fill:#b9c2c7">(não é canal numerado)</text>
+<circle class="k-hole" cx="2288" cy="1010" r="13"/><circle cx="2288" cy="1010" r="21" fill="none" stroke="#2e9b57" stroke-width="6"/>
+<text class="k-in" x="2340" y="1019">S · → Mega 19</text>
+<circle class="k-hole" cx="2288" cy="1090" r="13"/><circle cx="2288" cy="1090" r="21" fill="none" stroke="#d5352f" stroke-width="6"/>
+<text class="k-in" x="2340" y="1099">+ · ← Mega 5V</text>
+<circle class="k-hole" cx="2288" cy="1170" r="13"/><circle cx="2288" cy="1170" r="21" fill="none" stroke="#8a948e" stroke-width="6"/>
+<text class="k-in" x="2340" y="1179">− · ← Mega GND</text>
+<path class="k-w" d="M1497.3 1192.5 L1497.3 1040 L90 1040 L90 605.8 L361.79999999999995 605.8" stroke="#e0aa00"/>
+<path class="k-w" d="M791.9 1192.5 L791.9 1092 L46 1092 L46 512.7 L361.79999999999995 512.7" stroke="#8a948e"/>
+<path class="k-w" d="M1582.3 1192.5 L1582.3 336 L1842 336" stroke="#2f7fe0"/>
+<path class="k-w" d="M1624.8 1192.5 L1624.8 422 L1842 422" stroke="#9b5de5" stroke-dasharray="20 14"/>
+<path class="k-w" d="M1709.8 1192.5 L1709.8 1010 L2288 1010" stroke="#2e9b57"/>
+<path class="k-w" d="M1964.8 1192.5 L1964.8 1090 L2288 1090" stroke="#d5352f"/>
+<path class="k-w" d="M1964.8 1914.9 L2150 1914.9 L2150 1170 L2288 1170" stroke="#8a948e"/>
+<path class="k-w" d="M1072.4 1999.9 L1072.4 2120 L2850 2120 L2850 96 L1730 96 L1730 250 L1842 250" stroke="#8a948e"/>
+<circle cx="361.79999999999995" cy="512.7" r="15" fill="#8a948e" stroke="#111" stroke-width="3"/>
+<circle cx="361.79999999999995" cy="559.25" r="17" fill="none" stroke="#d5352f" stroke-width="5" stroke-dasharray="7 5"/>
+<circle cx="361.79999999999995" cy="605.8" r="15" fill="#e0aa00" stroke="#111" stroke-width="3"/>
+<circle cx="361.79999999999995" cy="652.35" r="17" fill="none" stroke="#d5352f" stroke-width="5" stroke-dasharray="7 5"/>
+<rect class="k-tag" x="421.79999999999995" y="412.70000000000005" width="640" height="44" rx="7"/><text class="k-tagt" x="741.8" y="443.70000000000005" text-anchor="middle">conector 通信: 4 ilhas de solda</text>
+<rect class="k-tag" x="421.79999999999995" y="491.70000000000005" width="640" height="42" rx="7" style="stroke:#8a948e;stroke-width:4"/><text class="k-tagt" x="741.8" y="521.7" text-anchor="middle">4ª ilha · GND · solda o fio do Mega GND</text>
+<rect class="k-tag" x="421.79999999999995" y="538.25" width="640" height="42" rx="7"/><text class="k-tagt" x="741.8" y="568.25" text-anchor="middle">3ª ilha · não ligar</text>
+<rect class="k-tag" x="421.79999999999995" y="584.8" width="640" height="42" rx="7" style="stroke:#e0aa00;stroke-width:4"/><text class="k-tagt" x="741.8" y="614.8" text-anchor="middle">2ª ilha · comando · solda o fio do Mega 14</text>
+<rect class="k-tag" x="421.79999999999995" y="631.35" width="640" height="42" rx="7" style="stroke:#d5352f;stroke-width:4"/><text class="k-tagt" x="741.8" y="661.35" text-anchor="middle">1ª ilha (quadrada) · 12 a 15 V · NÃO LIGAR</text>
+<path d="M379.79999999999995 512.7 L421.79999999999995 512.7" stroke="#111" stroke-width="3"/>
+<path d="M379.79999999999995 559.25 L421.79999999999995 559.25" stroke="#111" stroke-width="3"/>
+<path d="M379.79999999999995 605.8 L421.79999999999995 605.8" stroke="#111" stroke-width="3"/>
+<path d="M379.79999999999995 652.35 L421.79999999999995 652.35" stroke="#111" stroke-width="3"/>
+<rect class="k-tag" x="345" y="860" width="850" height="44" rx="7"/><text class="k-tagt" x="770.0" y="891.0" text-anchor="middle">O cabo da placa auxiliar encaixa neste conector pela frente</text>
+<rect class="k-tag" x="330" y="1019" width="520" height="42" rx="7" style="stroke:#e0aa00;stroke-width:4"/><text class="k-tagt" x="590.0" y="1049.0" text-anchor="middle">Mega 14 → 2ª ilha · fio direto</text>
+<rect class="k-tag" x="140" y="1071" width="440" height="42" rx="7" style="stroke:#8a948e;stroke-width:4"/><text class="k-tagt" x="360.0" y="1101.0" text-anchor="middle">Mega GND → 4ª ilha</text>
+<rect class="k-tag" x="1250" y="2099" width="520" height="42" rx="7" style="stroke:#8a948e;stroke-width:4"/><text class="k-tagt" x="1510.0" y="2129.0" text-anchor="middle">Mega GND → 6º furo da placa de trás</text>
+<text class="k-s" x="222.9" y="1393.3" text-anchor="end">cabo USB do</text><text class="k-s" x="222.9" y="1426.7" text-anchor="end">computador</text>
+<g transform="translate(60 2200)">
+<text class="k-s" x="0" y="0" style="font-weight:600;fill:var(--fg)">Fios novos (a soldar):</text>
+<path class="k-w" d="M300 -9 L380 -9" stroke="#e0aa00"/><text class="k-s" x="395" y="0">comando</text>
+<path class="k-w" d="M540 -9 L620 -9" stroke="#8a948e"/><text class="k-s" x="635" y="0">GND</text>
+<text class="k-s" x="0" y="48" style="font-weight:600;fill:var(--fg)">Já ligados:</text>
+<path class="k-w" d="M300 39 L380 39" stroke="#2f7fe0"/><text class="k-s" x="395" y="48">16</text>
+<path class="k-w" d="M460 39 L540 39" stroke="#9b5de5" stroke-dasharray="20 14"/><text class="k-s" x="555" y="48">17</text>
+<path class="k-w" d="M620 39 L700 39" stroke="#2e9b57"/><text class="k-s" x="715" y="48">19</text>
+<path class="k-w" d="M780 39 L860 39" stroke="#d5352f"/><text class="k-s" x="875" y="48">5 V</text>
+</g>
+</svg><figcaption>O Arduino Mega com todos os pinos, a foto real do verso da placa XDL mestre, o conector da placa de trás e o receptor. Só os fios amarelo e cinza que vão para a foto são novos.</figcaption></figure><!--/esquema-->
+  <figure class="wide"><svg viewBox="0 0 2060 1960" role="img" aria-label="Foto do verso da placa mestre com os dois fios do Arduino soldados nas ilhas do conector 通信: pino 2 recebe o Mega 14 e pino 4 recebe o GND">
+  <image href="img/placa-verso-recorte.jpg" x="440" y="0" width="1140" height="1960"/>
+  <!-- arduino -->
+  <rect class="body" x="14" y="400" width="190" height="230" rx="10"/>
+  <text class="ttl" x="109" y="445" text-anchor="middle" style="font-size:26px">Arduino</text><text class="ttl" x="109" y="475" text-anchor="middle" style="font-size:26px">Mega</text>
+  <rect class="pin" x="84" y="500" width="120" height="44" rx="5"/><text x="144" y="530" text-anchor="middle" style="font-size:24px">GND</text>
+  <rect class="pin" x="84" y="566" width="120" height="44" rx="5"/><text x="144" y="596" text-anchor="middle" style="font-size:24px">pino 14</text>
+  <path class="thick wk" style="stroke-width:8" d="M204 522 L400 522 L400 466 L684 466"/>
+  <path class="thick wy" style="stroke-width:8" d="M204 588 L400 588 L400 564 L684 564"/>
+
+
+  <text class="cap" x="300" y="640" text-anchor="middle" style="font-size:22px">fio direto,</text><text class="cap" x="300" y="668" text-anchor="middle" style="font-size:22px">sem resistor</text>
+
+  <circle cx="684" cy="466" r="17" style="fill:none;stroke:#7c8781;stroke-width:6"/><circle cx="684" cy="564" r="17" style="fill:none;stroke:#e0aa00;stroke-width:6"/>
+  <circle cx="684" cy="515" r="17" style="fill:none;stroke:#d5352f;stroke-width:4;stroke-dasharray:6 5"/><circle cx="684" cy="613" r="19" style="fill:none;stroke:#d5352f;stroke-width:4;stroke-dasharray:6 5"/>
+  <rect class="tag" x="754" y="348" width="330" height="46" rx="6"/><text x="919.0" y="379" text-anchor="middle" style="font-size:24px;font-weight:600">通信 · 4 ilhas de solda</text>
+  <rect class="tag" x="754" y="443" width="330" height="46" rx="6"/><text x="919.0" y="474" text-anchor="middle" style="font-size:24px;font-weight:600">4 · solda o GND</text><path class="lead" d="M754 466 L702 466"/>
+  <rect class="tag" x="754" y="492" width="330" height="46" rx="6"/><text x="919.0" y="523" text-anchor="middle" style="font-size:24px;font-weight:600">3 · não ligar</text><path class="lead" d="M754 515 L702 515"/>
+  <rect class="tag" x="754" y="541" width="330" height="46" rx="6"/><text x="919.0" y="572" text-anchor="middle" style="font-size:24px;font-weight:600">2 · solda o Mega 14</text><path class="lead" d="M754 564 L702 564"/>
+  <rect class="tag" x="754" y="590" width="330" height="46" rx="6"/><text x="919.0" y="621" text-anchor="middle" style="font-size:24px;font-weight:600">1 · 12-15 V NÃO LIGAR</text><path class="lead" d="M754 613 L704 613"/>
+  <!-- other connectors -->
+  <rect class="tag" x="1620" y="97" width="420" height="46" rx="6"/><text x="1830.0" y="128" text-anchor="middle" style="font-size:24px;font-weight:600">PKEY: botão de ligar</text><path class="lead" d="M1620 120 L1290 120"/>
+  <rect class="tag" x="1620" y="217" width="420" height="46" rx="6"/><text x="1830.0" y="248" text-anchor="middle" style="font-size:24px;font-weight:600">bateria: + e −</text><path class="lead" d="M1620 240 L1400 240"/>
+  <rect class="tag" x="1620" y="627" width="420" height="46" rx="6"/><text x="1830.0" y="658" text-anchor="middle" style="font-size:24px;font-weight:600">motor: fio amarelo</text><path class="lead" d="M1620 650 L1140 650"/>
+  <rect class="tag" x="1620" y="1087" width="420" height="46" rx="6"/><text x="1830.0" y="1118" text-anchor="middle" style="font-size:24px;font-weight:600">motor: fio azul</text><path class="lead" d="M1620 1110 L1140 1110"/>
+  <rect class="tag" x="1620" y="1547" width="420" height="46" rx="6"/><text x="1830.0" y="1578" text-anchor="middle" style="font-size:24px;font-weight:600">motor: fio verde</text><path class="lead" d="M1620 1570 L1140 1570"/>
+  <rect class="tag" x="1620" y="1857" width="420" height="46" rx="6"/><text x="1830.0" y="1888" text-anchor="middle" style="font-size:24px;font-weight:600">充电: carregador</text><path class="lead" d="M1620 1880 L1340 1880"/>
+  <rect class="tag" x="20" y="967" width="360" height="46" rx="6"/><text x="200.0" y="998" text-anchor="middle" style="font-size:24px;font-weight:600">霍尔: sensores do motor</text><path class="lead" d="M380 990 L670 990"/>
+  <rect class="tag" x="20" y="1237" width="360" height="46" rx="6"/><text x="200.0" y="1268" text-anchor="middle" style="font-size:24px;font-weight:600">luzes: não usar</text><path class="lead" d="M380 1260 L670 1260"/><path class="lead" d="M380 1260 L670 1420"/><path class="lead" d="M380 1260 L670 1640"/>
+  <rect class="tag" x="20" y="1797" width="360" height="46" rx="6"/><text x="200.0" y="1828" text-anchor="middle" style="font-size:24px;font-weight:600">蓝牙: não usar</text><path class="lead" d="M380 1820 L680 1820"/>
+  <rect class="tag" x="1000" y="957" width="300" height="46" rx="6"/><text x="1150.0" y="988" text-anchor="middle" style="font-size:24px;font-weight:600">gravação (ST-Link)</text><path class="lead" d="M1000 980 L985 1000"/>
+</svg>
+  <figcaption>Verso da sua placa mestre. A ilha quadrada é o pino 1; conte a partir dela.</figcaption></figure>
+  <div class="tablebox"><table>
+    <thead><tr><th>Ilha do 通信</th><th>O que é</th><th>Solda</th></tr></thead>
+    <tbody>
+      <tr><td>1ª (quadrada)</td><td>12 a 15 V</td><td><strong>Nada.</strong> Queima o pino do Arduino se encostar.</td></tr>
+      <tr><td>2ª</td><td>Serial</td><td>Fio do Mega pino <span class="mono">14</span>, direto.</td></tr>
+      <tr><td>3ª</td><td>Serial</td><td>Nada.</td></tr>
+      <tr><td>4ª</td><td>GND</td><td>Fio do Mega <span class="mono">GND</span>.</td></tr>
+    </tbody>
+  </table></div>
+  <p><strong>Sem resistor.</strong> O Mega trabalha em 5 V e esta placa em 3,3 V, então o programa do Arduino nunca coloca 5 V nesse fio: ele só puxa o fio para o terra ou solta, e quem sobe o fio para 3,3 V é a própria placa. Por isso use o pino 14 com o programa <span class="mono">arduino/cortador_4x4</span> deste projeto; outro programa nesse pino pode mandar 5 V.</p>
+</section>
+
+<section>
+  <div class="step"><span class="num">2</span><h2>Ligação de uma placa na outra</h2></div>
+  <p>Um cabo de <strong>4 fios</strong> sai do conector <strong>通信</strong> da mestre e entra no conector <strong>通信</strong> da auxiliar. É o conector branco de 4 pinos na borda de cada placa. Cada fio vai no pino de mesmo número do outro lado.</p>
+  <figure><svg viewBox="0 0 1330 1150" role="img" aria-label="Foto da sua placa com o conector da serial circulado e os quatro pinos numerados">
+  <image href="img/placa-frente-topo.jpg" x="0" y="0" width="912" height="1150"/>
+  <rect class="mark" x="735" y="360" width="165" height="262" rx="14"/>
+  <rect class="tag" x="470" y="300" width="250" height="44" rx="6"/><text x="595" y="330" text-anchor="middle" style="font-size:24px">通信: serial</text>
+  <g style="font-size:26px;font-weight:600">
+    <rect class="tag" x="560" y="388" width="160" height="40" rx="6"/><text x="640" y="417" text-anchor="middle">pino 4</text>
+    <rect class="tag" x="560" y="438" width="160" height="40" rx="6"/><text x="640" y="467" text-anchor="middle">pino 3</text>
+    <rect class="tag" x="560" y="488" width="160" height="40" rx="6"/><text x="640" y="517" text-anchor="middle">pino 2</text>
+    <rect class="tag" x="560" y="538" width="160" height="40" rx="6"/><text x="640" y="567" text-anchor="middle">pino 1</text>
+  </g>
+  <path class="lead" d="M720 408 L800 418"/><path class="lead" d="M720 458 L800 468"/><path class="lead" d="M720 508 L800 518"/><path class="lead" d="M720 558 L800 566"/>
+  <path class="thick wk" style="stroke-width:7" d="M800 418 L960 418"/><path class="thick wb" style="stroke-width:7" d="M800 468 L960 468"/><path class="thick wy" style="stroke-width:7" d="M800 518 L960 518"/><path class="thick wr" style="stroke-width:7" d="M800 566 L960 566"/>
+  <rect class="body" x="960" y="380" width="350" height="226" rx="10"/>
+  <text class="ttl" x="1135" y="440" text-anchor="middle" style="font-size:28px">Cabo de 4 fios</text>
+  <text class="ttl" x="1135" y="486" text-anchor="middle" style="font-size:24px">vai para o conector</text>
+  <text class="ttl" x="1135" y="524" text-anchor="middle" style="font-size:24px">通信 da outra placa</text>
+  <text class="cap" x="1135" y="570" text-anchor="middle" style="font-size:22px">encaixa, sem cortar</text>
+</svg><figcaption>Frente da sua placa mestre: o cabo encaixa no conector 通信. Na auxiliar é o conector de mesmo nome.</figcaption></figure>
+  <div class="diagram"><svg viewBox="0 0 1200 760" role="img" aria-label="Vista de lado: o cabo de 4 fios encaixa no conector pela frente das duas placas; os dois fios do Arduino são soldados nas pontas dos pinos que saem no verso da placa mestre">
+<style>.v-t{font-family:var(--body);font-size:22px;fill:var(--fg)}.v-b{font-weight:700}.v-m{font-family:var(--body);font-size:20px;fill:var(--muted)}
+.v-w{fill:none;stroke-width:8;stroke-linecap:round;stroke-linejoin:round}.v-pcb{fill:#1f6b3f;stroke:#124026;stroke-width:2}
+.v-house{fill:#f1f1ec;stroke:#8a8a84;stroke-width:2}.v-plug{fill:#dedccf;stroke:#8a8a84;stroke-width:2}.v-pin{fill:#b9c0c4;stroke:#6f777b;stroke-width:1}
+.v-blob{fill:#d7dcdf;stroke:#6f777b;stroke-width:2}.v-tag{fill:#fff;stroke:#1c2420;stroke-width:2}.v-tt{font-family:var(--body);font-size:20px;font-weight:600;fill:#14201a}</style><path class="v-w" stroke="#d5352f" d="M330 222 L330 122 Q330 96 356 96 L1004 96 Q1030 96 1030 122 L1030 222"/><path class="v-w" stroke="#e0aa00" d="M390 222 L390 148 Q390 122 416 122 L944 122 Q970 122 970 148 L970 222"/><path class="v-w" stroke="#2f7fe0" d="M450 222 L450 174 Q450 148 476 148 L884 148 Q910 148 910 174 L910 222"/><path class="v-w" stroke="#8a948e" d="M510 222 L510 200 Q510 174 536 174 L824 174 Q850 174 850 200 L850 222"/><text class="v-t v-b" x="370.0" y="40" text-anchor="middle">Placa MESTRE, vista de lado</text><text class="v-m" x="370.0" y="66" text-anchor="middle">peças para cima, solda para baixo</text><rect class="v-pcb" x="120" y="330" width="500" height="28" rx="3"/><rect class="v-pin" x="326" y="262" width="8" height="124"/><rect class="v-pin" x="386" y="262" width="8" height="124"/><rect class="v-pin" x="446" y="262" width="8" height="124"/><rect class="v-pin" x="506" y="262" width="8" height="124"/><rect class="v-house" x="290" y="272" width="260" height="58" rx="4" opacity=".93"/><rect class="v-plug" x="300" y="216" width="240" height="84" rx="5"/><path d="M313 358 L347 358 L335 384 L325 384 Z" class="v-blob"/><text class="v-m" x="330" y="322" text-anchor="middle" style="fill:#444;font-weight:700">1</text><path d="M373 358 L407 358 L395 384 L385 384 Z" class="v-blob"/><text class="v-m" x="390" y="322" text-anchor="middle" style="fill:#444;font-weight:700">2</text><path d="M433 358 L467 358 L455 384 L445 384 Z" class="v-blob"/><text class="v-m" x="450" y="322" text-anchor="middle" style="fill:#444;font-weight:700">3</text><path d="M493 358 L527 358 L515 384 L505 384 Z" class="v-blob"/><text class="v-m" x="510" y="322" text-anchor="middle" style="fill:#444;font-weight:700">4</text><text class="v-t v-b" x="945.0" y="40" text-anchor="middle">Placa AUXILIAR, vista de lado</text><text class="v-m" x="945.0" y="66" text-anchor="middle">nada é soldado nela</text><rect class="v-pcb" x="790" y="330" width="310" height="28" rx="3"/><rect class="v-pin" x="846" y="262" width="8" height="124"/><rect class="v-pin" x="906" y="262" width="8" height="124"/><rect class="v-pin" x="966" y="262" width="8" height="124"/><rect class="v-pin" x="1026" y="262" width="8" height="124"/><rect class="v-house" x="810" y="272" width="260" height="58" rx="4" opacity=".93"/><rect class="v-plug" x="820" y="216" width="240" height="84" rx="5"/><path d="M833 358 L867 358 L855 384 L845 384 Z" class="v-blob"/><text class="v-m" x="850" y="322" text-anchor="middle" style="fill:#444;font-weight:700">4</text><path d="M893 358 L927 358 L915 384 L905 384 Z" class="v-blob"/><text class="v-m" x="910" y="322" text-anchor="middle" style="fill:#444;font-weight:700">3</text><path d="M953 358 L987 358 L975 384 L965 384 Z" class="v-blob"/><text class="v-m" x="970" y="322" text-anchor="middle" style="fill:#444;font-weight:700">2</text><path d="M1013 358 L1047 358 L1035 384 L1025 384 Z" class="v-blob"/><text class="v-m" x="1030" y="322" text-anchor="middle" style="fill:#444;font-weight:700">1</text><rect class="v-tag" x="520" y="126" width="230" height="64" rx="7"/><text class="v-tt" x="635" y="152" text-anchor="middle">cabo original, inteiro</text><text class="v-tt" x="635" y="178" text-anchor="middle" style="font-weight:500">só encaixado</text><text class="v-m" x="612" y="318" text-anchor="end">FRENTE</text><text class="v-m" x="612" y="386" text-anchor="end">VERSO</text><text class="v-m" x="250" y="258" text-anchor="end">plugue do cabo</text><text class="v-m" x="280" y="306" text-anchor="end">conector 通信</text><path class="v-w" stroke="#e0aa00" d="M390 380 L390 470 Q390 500 360 500 L330 500 Q300 500 300 530 L300 630"/><path class="v-w" stroke="#8a948e" d="M510 380 L510 470 Q510 500 480 500 L450 500 Q420 500 420 530 L420 630"/><circle cx="390" cy="378" r="22" fill="none" stroke="#e0aa00" stroke-width="5"/><circle cx="510" cy="378" r="22" fill="none" stroke="#8a948e" stroke-width="5"/><rect x="200" y="630" width="320" height="100" rx="10" fill="#0d7f8c" stroke="#075a64" stroke-width="3"/><text x="360" y="712" text-anchor="middle" style="font-family:var(--body);font-size:22px;font-weight:700;fill:#eafcff">ARDUINO MEGA</text><rect x="250" y="640" width="100" height="36" rx="5" fill="#17191b"/><text x="300" y="665" text-anchor="middle" style="font-family:var(--mono);font-size:19px;fill:#fff">pino 14</text><rect x="370" y="640" width="100" height="36" rx="5" fill="#17191b"/><text x="420" y="665" text-anchor="middle" style="font-family:var(--mono);font-size:19px;fill:#fff">GND</text><path d="M640 430 L414 384" stroke="#111" stroke-width="2"/><path d="M640 500 L534 386" stroke="#111" stroke-width="2"/><rect class="v-tag" x="640" y="408" width="500" height="44" rx="7" style="stroke:#e0aa00;stroke-width:4"/><text class="v-tt" x="890" y="437" text-anchor="middle">solda aqui o fio do Mega 14 (2ª ilha)</text><rect class="v-tag" x="640" y="478" width="500" height="44" rx="7" style="stroke:#8a948e;stroke-width:4"/><text class="v-tt" x="890" y="507" text-anchor="middle">solda aqui o fio do Mega GND (4ª ilha)</text><text class="v-m" x="640" y="570">Cada pino do conector atravessa a placa e aparece</text><text class="v-m" x="640" y="596">no verso como uma ilha de solda. O fio do Arduino</text><text class="v-m" x="640" y="622">é soldado nessa ponta; o cabo fica por cima, intacto.</text></svg></div>
+  <div class="tablebox"><table>
+    <thead><tr><th>Fio</th><th>Sai da mestre</th><th>Entra na auxiliar</th><th>O que passa</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>通信 pino 1 (ilha quadrada)</td><td>通信 pino 1 (ilha quadrada)</td><td>12 a 15 V</td></tr>
+      <tr><td>2</td><td>通信 pino 2</td><td>通信 pino 2</td><td>Serial; atrás da mestre entra o Mega 14</td></tr>
+      <tr><td>3</td><td>通信 pino 3</td><td>通信 pino 3</td><td>Serial</td></tr>
+      <tr><td>4</td><td>通信 pino 4</td><td>通信 pino 4</td><td>GND; atrás da mestre entra o Mega GND</td></tr>
+    </tbody>
+  </table></div>
+  <p>Se você ainda tem o cabo original que ligava as duas placas no hoverboard, é ele: só encaixar nas duas pontas. Se não tem, são 4 fios finos, pino 1 com pino 1 até pino 4 com pino 4.</p>
+</section>
+
+<section>
+  <div class="step"><span class="num">3</span><h2>Fio por fio</h2></div>
+
+  <h3>Bateria (as duas placas)</h3>
+  <div class="tablebox"><table>
+    <thead><tr><th>De</th><th>Para</th><th>Observação</th></tr></thead>
+    <tbody>
+      <tr><td>Bateria, positivo</td><td>Pino <span class="mono">B+</span> (红) de cada placa</td><td>Fio vermelho grosso, com fusível.</td></tr>
+      <tr><td>Bateria, negativo</td><td>Pino <span class="mono">B−</span> (黑) de cada placa</td><td>Fio preto grosso.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Motor (em cada placa, o motor da sua roda)</h3>
+  <div class="tablebox"><table>
+    <thead><tr><th>De</th><th>Para</th><th>Observação</th></tr></thead>
+    <tbody>
+      <tr><td>Motor, fio grosso amarelo</td><td>Pino 黄</td><td rowspan="3">Cor com cor. São os pinos altos entre os transistores.</td></tr>
+      <tr><td>Motor, fio grosso azul</td><td>Pino 蓝</td></tr>
+      <tr><td>Motor, fio grosso verde</td><td>Pino 绿</td></tr>
+      <tr><td>Motor, cabo de 5 fios finos</td><td>Conector 霍尔 (5 pinos)</td><td>Conector original, só encaixar.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Arduino Mega</h3>
+  <div class="tablebox"><table>
+    <thead><tr><th>De</th><th>Para</th><th>Observação</th></tr></thead>
+    <tbody>
+      <tr><td>Mega, pino <span class="mono">14</span></td><td>2ª ilha do 通信, no verso da mestre</td><td>Comando de velocidade e direção. Fio direto, foto no passo 1.</td></tr>
+
+
+      <tr><td>Mega, <span class="mono">GND</span></td><td>4ª ilha do 通信, no verso da mestre</td><td>Obrigatório.</td></tr>
+      <tr><td>1ª ilha (quadrada)</td><td>Nada do Arduino</td><td>Tem 12 a 15 V. Queima o pino do Arduino se encostar.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Botão de ligar</h3>
+  <div class="tablebox"><table>
+    <thead><tr><th>De</th><th>Para</th><th>Observação</th></tr></thead>
+    <tbody>
+      <tr><td>Botão, 2 fios</td><td>Conector 开机 da mestre (2 pinos)</td><td>Um toque liga. Hoje só desliga tirando a bateria, então ponha também uma chave geral no positivo.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <div class="step"><span class="num">4</span><h2>Visão geral</h2></div>
+  <p>As duas placas continuam ligadas entre si pelo cabo original de 4 fios. O Arduino entra com só dois fios, soldados atrás da mestre nos pinos 2 e 4 desse conector. As duas placas escutam o mesmo fio de comando, e cada uma calcula a força da sua roda.</p>
+  <div class="diagram wide"><svg viewBox="0 0 1280 960" role="img" aria-label="Esquema de ligação: bateria, as duas placas XDL com o cabo entre elas, o Arduino Mega e os motores">
+  <!-- battery -->
+  <rect class="body" x="540" y="50" width="200" height="86" rx="8"/>
+  <text class="ttl" x="640" y="82" text-anchor="middle">Bateria 36 V</text>
+  <text class="cap" x="640" y="102" text-anchor="middle">4 em paralelo</text>
+  <text class="cap" x="640" y="120" text-anchor="middle">+ vermelho   − preto</text>
+  <path class="thick wr" d="M560 136 L560 175 L215 175 L215 350 L277 350"/>
+  <path class="thick wk" d="M590 136 L590 195 L235 195 L235 290 L277 290"/>
+  <path class="thick wr" d="M720 136 L720 175 L1065 175 L1065 350 L1003 350"/>
+  <path class="thick wk" d="M690 136 L690 195 L1045 195 L1045 290 L1003 290"/>
+  <rect class="pin" x="380" y="160" width="84" height="30" rx="4"/><text x="422" y="180" text-anchor="middle">fusível</text>
+  <rect class="pin" x="816" y="160" width="84" height="30" rx="4"/><text x="858" y="180" text-anchor="middle">fusível</text>
+
+  <rect class="pcb" x="250" y="250" width="260" height="560" rx="6"/>
+  <text class="ttl" x="380" y="840" text-anchor="middle">XDL-V1.6 mestre (主板)</text>
+  <text class="cap" x="380" y="860" text-anchor="middle">escuta o fio de comando</text>
+  <circle class="post" cx="290" cy="290" r="13"/><text class="in" x="312" y="295" text-anchor="start">B− 黑</text>
+  <circle class="post" cx="290" cy="350" r="13"/><text class="in" x="312" y="355" text-anchor="start">B+ 红</text>
+  <circle class="post myf" cx="290" cy="470" r="13"/><text class="in" x="312" y="475" text-anchor="start">黄 amarelo</text>
+  <circle class="post mbf" cx="290" cy="590" r="13"/><text class="in" x="312" y="595" text-anchor="start">蓝 azul</text>
+  <circle class="post mgf" cx="290" cy="710" r="13"/><text class="in" x="312" y="715" text-anchor="start">绿 verde</text>
+  <rect class="conn" x="466" y="378" width="40" height="124" rx="6"/>
+  <circle class="pinhole" cx="486" cy="395" r="6"/><text class="in" x="456" y="400" text-anchor="end">4</text>
+  <circle class="pinhole" cx="486" cy="425" r="6"/><text class="in" x="456" y="430" text-anchor="end">3</text>
+  <circle class="pinhole" cx="486" cy="455" r="6"/><text class="in" x="456" y="460" text-anchor="end">2</text>
+  <circle class="pinhole" cx="486" cy="485" r="6"/><text class="in" x="456" y="490" text-anchor="end">1</text>
+  <text class="in b" x="440" y="372" text-anchor="end">通信 serial</text>
+  <rect class="conn" x="466" y="540" width="40" height="130" rx="6"/>
+  <circle class="pinhole" cx="486" cy="555" r="6"/>
+  <circle class="pinhole" cx="486" cy="580" r="6"/>
+  <circle class="pinhole" cx="486" cy="605" r="6"/>
+  <circle class="pinhole" cx="486" cy="630" r="6"/>
+  <circle class="pinhole" cx="486" cy="655" r="6"/>
+  <text class="in b" x="456" y="600" text-anchor="end">霍尔</text><text class="in" x="456" y="618" text-anchor="end">sensores</text>
+  <rect class="conn off" x="466" y="700" width="40" height="80" rx="6"/>
+  <text class="in off" x="456" y="738" text-anchor="end">luzes</text><text class="in off" x="456" y="754" text-anchor="end">não usar</text>
+  <rect class="chip" x="352" y="505" width="58" height="58" rx="6"/>
+  <text class="in" x="381" y="582" text-anchor="middle">chip</text>
+  <circle class="pinhole" cx="378" cy="640" r="5"/>
+  <circle class="pinhole" cx="378" cy="660" r="5"/>
+  <circle class="pinhole" cx="378" cy="680" r="5"/>
+  <circle class="pinhole" cx="378" cy="700" r="5"/>
+  <text class="in off" x="362" y="675" text-anchor="end">gravação</text>
+  <circle class="motor" cx="95" cy="590" r="72"/><text class="ttl" x="95" y="586" text-anchor="middle">Motor</text><text class="cap" x="95" y="604" text-anchor="middle">roda esquerda</text>
+  <path class="thick my" d="M277 470 L215 470 L185 560 L165 560"/>
+  <path class="thick mb" d="M277 590 L215 590 L185 590 L165 590"/>
+  <path class="thick mg" d="M277 710 L215 710 L185 620 L165 620"/>
+  <path class="hall" d="M506 605 L528 605 L528 890 L95 890 L95 662"/>
+  <text class="cap" x="310" y="910" text-anchor="middle">cabo de 5 fios finos do motor</text>
+  <rect class="pcb" x="770" y="250" width="260" height="560" rx="6"/>
+  <text class="ttl" x="900" y="840" text-anchor="middle">XDL-V1.6 auxiliar (副板)</text>
+  <text class="cap" x="900" y="860" text-anchor="middle">escuta o mesmo fio</text>
+  <circle class="post" cx="990" cy="290" r="13"/><text class="in" x="968" y="295" text-anchor="end">B− 黑</text>
+  <circle class="post" cx="990" cy="350" r="13"/><text class="in" x="968" y="355" text-anchor="end">B+ 红</text>
+  <circle class="post myf" cx="990" cy="470" r="13"/><text class="in" x="968" y="475" text-anchor="end">黄 amarelo</text>
+  <circle class="post mbf" cx="990" cy="590" r="13"/><text class="in" x="968" y="595" text-anchor="end">蓝 azul</text>
+  <circle class="post mgf" cx="990" cy="710" r="13"/><text class="in" x="968" y="715" text-anchor="end">绿 verde</text>
+  <rect class="conn" x="774" y="378" width="40" height="124" rx="6"/>
+  <circle class="pinhole" cx="794" cy="395" r="6"/><text class="in" x="824" y="400" text-anchor="start">4</text>
+  <circle class="pinhole" cx="794" cy="425" r="6"/><text class="in" x="824" y="430" text-anchor="start">3</text>
+  <circle class="pinhole" cx="794" cy="455" r="6"/><text class="in" x="824" y="460" text-anchor="start">2</text>
+  <circle class="pinhole" cx="794" cy="485" r="6"/><text class="in" x="824" y="490" text-anchor="start">1</text>
+  <text class="in b" x="840" y="372" text-anchor="start">通信 serial</text>
+  <rect class="conn" x="774" y="540" width="40" height="130" rx="6"/>
+  <circle class="pinhole" cx="794" cy="555" r="6"/>
+  <circle class="pinhole" cx="794" cy="580" r="6"/>
+  <circle class="pinhole" cx="794" cy="605" r="6"/>
+  <circle class="pinhole" cx="794" cy="630" r="6"/>
+  <circle class="pinhole" cx="794" cy="655" r="6"/>
+  <text class="in b" x="824" y="600" text-anchor="start">霍尔</text><text class="in" x="824" y="618" text-anchor="start">sensores</text>
+  <rect class="conn off" x="774" y="700" width="40" height="80" rx="6"/>
+  <text class="in off" x="824" y="738" text-anchor="start">luzes</text><text class="in off" x="824" y="754" text-anchor="start">não usar</text>
+  <rect class="chip" x="870" y="505" width="58" height="58" rx="6"/>
+  <text class="in" x="899" y="582" text-anchor="middle">chip</text>
+  <circle class="pinhole" cx="902" cy="640" r="5"/>
+  <circle class="pinhole" cx="902" cy="660" r="5"/>
+  <circle class="pinhole" cx="902" cy="680" r="5"/>
+  <circle class="pinhole" cx="902" cy="700" r="5"/>
+  <text class="in off" x="918" y="675" text-anchor="start">gravação</text>
+  <circle class="motor" cx="1185" cy="590" r="72"/><text class="ttl" x="1185" y="586" text-anchor="middle">Motor</text><text class="cap" x="1185" y="604" text-anchor="middle">roda direita</text>
+  <path class="thick my" d="M1003 470 L1065 470 L1095 560 L1115 560"/>
+  <path class="thick mb" d="M1003 590 L1065 590 L1095 590 L1115 590"/>
+  <path class="thick mg" d="M1003 710 L1065 710 L1095 620 L1115 620"/>
+  <path class="hall" d="M774 605 L752 605 L752 890 L1185 890 L1185 662"/>
+  <text class="cap" x="970" y="910" text-anchor="middle">cabo de 5 fios finos do motor</text>
+
+  <!-- button -->
+  <rect class="conn" x="412" y="258" width="66" height="26" rx="4"/><text class="in b" x="445" y="302" text-anchor="middle">开机 botão</text>
+  <path class="wire wk" d="M432 258 L432 232"/><path class="wire wk" d="M458 258 L458 232"/>
+  <rect class="pin" x="400" y="206" width="90" height="28" rx="4"/><text x="445" y="225" text-anchor="middle">botão</text>
+
+  <!-- cable between the boards -->
+  <path class="wire wk" d="M506 395 L774 395"/>
+  <path class="wire wb" d="M506 425 L774 425"/>
+  <path class="wire wy" d="M506 455 L774 455"/>
+  <path class="wire wr" d="M506 485 L774 485"/>
+  <text class="ttl" x="640" y="236" text-anchor="middle">Cabo original entre as placas</text>
+  <text class="cap" x="640" y="254" text-anchor="middle">4 fios, fica como veio no hoverboard</text>
+  <path class="wire wk" d="M560 278 L600 278"/><text class="lab" x="610" y="282">4 · GND</text>
+  <path class="wire wb" d="M560 300 L600 300"/><text class="lab" x="610" y="304">3 · serial</text>
+  <path class="wire wy" d="M560 322 L600 322"/><text class="lab" x="610" y="326">2 · serial</text>
+  <path class="wire wr" d="M560 344 L600 344"/><text class="lab" x="610" y="348">1 · 12 a 15 V</text>
+
+  <!-- arduino -->
+  <rect class="body" x="545" y="690" width="190" height="130" rx="8"/>
+  <text class="ttl" x="640" y="775" text-anchor="middle">Arduino Mega</text>
+  <text class="cap" x="640" y="795" text-anchor="middle">receptor do controle no pino 19</text>
+  <rect class="pin" x="555" y="700" width="76" height="30" rx="4"/><text x="593" y="720" text-anchor="middle">pino 14</text>
+  <rect class="pin" x="649" y="700" width="76" height="30" rx="4"/><text x="687" y="720" text-anchor="middle">GND</text>
+  <path class="wire wy" d="M593 700 L593 524 L473 524 L473 455 L486 455"/>
+
+
+
+
+
+  <path class="wire wk" d="M687 700 L687 512 L499 512 L499 395 L486 395"/>
+  <text class="cap" x="640" y="590" text-anchor="middle">solda no</text><text class="cap" x="640" y="608" text-anchor="middle">verso da</text><text class="cap" x="640" y="626" text-anchor="middle">mestre</text>
+
+  <!-- legend -->
+  <text class="cap" x="20" y="30">Linha grossa: fio de energia ou de motor. Linha fina: fio de sinal. Linhas que se cruzam sem bolinha não se tocam.</text>
+</svg></div>
+  <p>As placas estão desenhadas na posição das fotos: botão de ligar para cima. A auxiliar aparece espelhada só para o cabo ficar curto no desenho.</p>
+</section>
+
+<section>
+  <div class="step"><span class="num">5</span><h2>Os outros conectores na placa real</h2></div>
+  <figure class="diagram"><svg viewBox="0 0 1712 1920" role="img" aria-label="Foto da placa mestre com cada conector identificado">
+  <image href="img/placa-frente-recorte.jpg" x="400" y="0" width="912" height="1920"/>
+  <path class="lead" d="M530 80 L370 112 L380 112"/><circle class="dot" cx="530" cy="80" r="9"/>
+  <text class="lbl" x="372" y="102" text-anchor="end">Bateria −</text><text class="sub" x="372" y="138" text-anchor="end">fio preto grosso</text>
+  <path class="lead" d="M510 260 L370 322 L380 322"/><circle class="dot" cx="510" cy="260" r="9"/>
+  <text class="lbl" x="372" y="312" text-anchor="end">Bateria +</text><text class="sub" x="372" y="348" text-anchor="end">fio vermelho grosso (B+)</text>
+  <path class="lead" d="M785 600 L370 602 L380 602"/><circle class="dot" cx="785" cy="600" r="9"/>
+  <text class="lbl" x="372" y="592" text-anchor="end">Motor: amarelo</text><text class="sub" x="372" y="628" text-anchor="end">fio grosso amarelo</text>
+  <path class="lead" d="M760 1050 L370 1042 L380 1042"/><circle class="dot" cx="760" cy="1050" r="9"/>
+  <text class="lbl" x="372" y="1032" text-anchor="end">Motor: azul</text><text class="sub" x="372" y="1068" text-anchor="end">fio grosso azul</text>
+  <path class="lead" d="M740 1520 L370 1512 L380 1512"/><circle class="dot" cx="740" cy="1520" r="9"/>
+  <text class="lbl" x="372" y="1502" text-anchor="end">Motor: verde</text><text class="sub" x="372" y="1538" text-anchor="end">fio grosso verde</text>
+  <path class="lead" d="M550 1810 L370 1782 L380 1782"/><circle class="dot" cx="550" cy="1810" r="9"/>
+  <text class="lbl" x="372" y="1772" text-anchor="end">Carregador (充电)</text><text class="sub" x="372" y="1808" text-anchor="end">não usado</text>
+  <path class="lead" d="M670 80 L1342 62 L1362 62"/><circle class="dot" cx="670" cy="80" r="9"/>
+  <text class="lbl" x="1370" y="52">Botão de ligar (开机)</text><text class="sub" x="1370" y="88">2 fios, chave ou botão</text>
+  <path class="lead" d="M1215 490 L1342 432 L1362 432"/><circle class="dot" cx="1215" cy="490" r="9"/>
+  <text class="lbl" x="1370" y="422">Serial (通信)</text><text class="sub" x="1370" y="458">4 pinos, vai ao Arduino</text>
+  <path class="lead" d="M905 970 L1342 752 L1362 752"/><circle class="dot" cx="905" cy="970" r="9"/>
+  <text class="lbl" x="1370" y="742">Gravação</text><text class="sub" x="1370" y="778">4 furos: GND SWD SCK 3V3</text>
+  <path class="lead" d="M1180 950 L1342 1002 L1362 1002"/><circle class="dot" cx="1180" cy="950" r="9"/>
+  <text class="lbl" x="1370" y="992">Sensores do motor (霍尔)</text><text class="sub" x="1370" y="1028">5 fios finos do motor</text>
+  <path class="lead" d="M1165 1400 L1342 1392 L1362 1392"/><circle class="dot" cx="1165" cy="1400" r="9"/>
+  <text class="lbl" x="1370" y="1382">Luzes (3 conectores)</text><text class="sub" x="1370" y="1418">não usados</text>
+  <path class="lead" d="M1130 1790 L1342 1782 L1362 1782"/><circle class="dot" cx="1130" cy="1790" r="9"/>
+  <text class="lbl" x="1370" y="1772">Bluetooth (蓝牙)</text><text class="sub" x="1370" y="1808">não usado</text>
+</svg></figure>
+</section>
+
+<section>
+  <div class="step"><span class="num">6</span><h2>O que já foi testado e o que falta</h2></div>
+  <div class="tablebox"><table>
+    <thead><tr><th>Ponto</th><th>Situação</th></tr></thead>
+    <tbody>
+      <tr><td>Fio do Mega 14 na 2ª ilha e GND na 4ª ilha</td><td class="ok">Testado em 02/12/2026: a mestre recebeu os comandos sem erro.</td></tr>
+      <tr><td>Ligação direta, sem resistor</td><td class="ok">Testado. O Arduino só puxa o fio para o terra; nunca manda 5 V.</td></tr>
+      <tr><td>Velocidade da comunicação da frente</td><td class="ok">4800. A 19200 a maioria dos comandos chegava com erro.</td></tr>
+      <tr><td>1ª ilha (quadrada) com 12 a 15 V</td><td class="todo">Vem da foto da placa parente; não medido. Continue sem ligar nada nela.</td></tr>
+      <tr><td>A auxiliar liga junto com a mestre pelo cabo e recebe o comando</td><td class="todo">Não testado. A auxiliar ainda não foi aberta nem gravada.</td></tr>
+    </tbody>
+  </table></div>
+  <p>A foto anotada da placa parente (layout 2.3.2) está no projeto <a href="https://github.com/RoboDurden/Hoverboard-Firmware-Hack-Gen2.x">Hoverboard-Firmware-Hack-Gen2.x</a>.</p>
+</section>
+
+<section>
+  <div class="step"><span class="num">7</span><h2>Gravação (ST-Link)</h2></div>
+  <p>Os 4 furos ficam no meio da placa. No verso estão marcados <span class="mono">GND SWD SCK 3V3</span>; o furo de ilha quadrada é o 3V3.</p>
+  <div class="tablebox"><table>
+    <thead><tr><th>Furo da placa</th><th>ST-Link</th><th>Observação</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">GND</td><td class="mono">GND</td><td>Sempre.</td></tr>
+      <tr><td class="mono">SWD</td><td class="mono">SWDIO</td><td>Sempre.</td></tr>
+      <tr><td class="mono">SCK</td><td class="mono">SWCLK</td><td>Sempre.</td></tr>
+      <tr><td class="mono">3V3</td><td class="mono">3.3V</td><td>Só com a bateria desligada. Com a bateria ligada, tire este fio.</td></tr>
+    </tbody>
+  </table></div>
+  <figure>
+    <img src="img/furos-gravacao.jpg" alt="Verso da placa com os quatro furos de gravação marcados GND, SWD, SCK e 3V3" style="max-width:520px">
+    <figcaption>Os furos de gravação no verso da placa.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="step"><span class="num">8</span><h2>Lista de material</h2></div>
+  <ul>
+
+    <li>2 fios finos do Mega até o cabo entre as placas.</li>
+    <li>Fusível e porta-fusível para o positivo da bateria.</li>
+    <li>Chave geral para o positivo da bateria.</li>
+    <li>Conversor de 36 V para 5 V para alimentar o Mega no uso final.</li>
+  </ul>
+</section>
+
+<footer>
+  <ul>
+    <li>Documentação completa: <a href="https://github.com/iurivilarinho/hoverboard-xdl-v1.6-n32g031">README do repositório</a></li>
+    <li>Firmware: <span class="mono">firmware/source/src/main_cortador.c</span></li>
+    <li>Programa do Arduino: <span class="mono">arduino/cortador_4x4</span></li>
+  </ul>
+</footer>
+
+</div>
+</body>
+</html>

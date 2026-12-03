@@ -1,0 +1,23 @@
+Teste com tensao em angulo fixo (roda travada pelo proprio motor), firmware main_cortador.c, 02/12/2026.
+Valores brutos do conversor (0..4095). Repouso: bateria 1584, PA6 1365, PA7 121..126.
+
+forca  bateria  PA6 media  PA6 extremos  PA7 extremos
+ 5%    1576     +0         1363..1367    111..166
+10%    1551     +3         1363..1372     47..195
+
+Roda travada com a mao, 5% (acionamento normal): bateria 1575, PA6 +1, PA7 +4..+9 na media.
+PA0 nao serve de referencia: acompanha o canal lido antes dele (entrada de alta impedancia).
+Nao foi feito 15% travado: a queda da bateria em 10% indica corrente alta no motor.
+
+Limitador de corrente (leitura pela queda nos transistores de baixo, fases azul e verde).
+Limite de reducao 65, limite de desligar 130, repouso azul 2000 / verde 1993.
+Roda travada pelo proprio motor, 2 s por degrau. Forca em contagens do temporizador (3000 = 100%).
+
+forca pedida  pico de corrente  pico de forca aplicada  bateria minima  falha
+15% (450)     108               438                     1520            nao
+20% (600)     112               435                     1486            nao
+25% (750)     110               435                     1471            nao
+
+A forca aplicada parou em ~435 (14,5%) nos tres degraus: o limitador segura.
+Neste teste a fase amarela leva o dobro da corrente das duas medidas.
+Com o motor ligado o cabo do ST-Link pega interferencia: nao ler nada durante o teste (poll off).

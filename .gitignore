@@ -1,0 +1,6 @@
+firmware/source/build/
+firmware/bin/*.elf
+firmware/bin/*.map
+firmware/bin/*.lst
+firmware/bin/*.words.tcl
+__pycache__/
